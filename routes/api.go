@@ -5,6 +5,8 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+
+	"app/support"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
@@ -12,5 +14,5 @@ func API(route *routing.Router, cfg *config.Config) {
 }
 
 func version(*web.Request) *web.Response {
-	return web.JSON(map[string]string{"laravel": laravel.Version})
+	return web.JSON(map[string]string{"gomenu": support.Version, "laravel": laravel.Version})
 }

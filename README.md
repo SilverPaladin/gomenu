@@ -104,11 +104,13 @@ laravel dev                    # Start backend, queue worker, and Vite through t
 laravel serve                  # Run only the backend server through the Laravel CLI
 laravel queue:work             # Run only the queue worker through the Laravel CLI
 laravel route:list             # List registered routes through the Laravel CLI
+laravel version                # Show embedded application and framework versions
 laravel list                   # List application commands through the Laravel CLI
 
 go run . serve                 # Run only the backend server without the Laravel CLI
 go run . queue:work            # Run only the queue worker without the Laravel CLI
 go run . route:list            # List registered routes without the Laravel CLI
+go run . version               # Show embedded application and framework versions without the Laravel CLI
 go run . list                  # List application commands without the Laravel CLI
 ```
 
@@ -246,9 +248,10 @@ Useful variations:
 ./build.sh --skip-tests
 ./build.sh --update-deps
 GOOS=linux GOARCH=amd64 OUTPUT=dist/gomenu ./build.sh
+VERSION=v1.2.0 ./build.sh
 ```
 
-By default, the binary is written to `app` or `app.exe`, depending on the target operating system, with a SHA-256 checksum file alongside it.
+By default, the binary is written to `app` or `app.exe`, depending on the target operating system, with a SHA-256 checksum file alongside it. The build embeds the output of `git describe --tags --always --dirty` as the application version. Set `VERSION` explicitly when your release process uses a different version identifier.
 
 For deployment, copy the binary with `public/`, `storage/`, and a production `.env`, then run migrations on the server:
 
@@ -257,6 +260,43 @@ For deployment, copy the binary with `public/`, `storage/`, and a production `.e
 ```
 
 Use the appropriate binary name for the target platform.
+
+## Checking the deployed version
+
+Before or after copying the binary to the server, verify exactly which build you are deploying:
+
+```bash
+./app version
+```
+
+On Windows, use:
+
+```cmd
+app.exe version
+```
+
+The command prints both the embedded GoMenu version and the Laravel for Go framework version:
+
+```text
+GoMenu v1.2.0 (Laravel for Go 0.1.0)
+```
+
+Once the application is running, you can check the same values through the public API:
+
+```bash
+curl http://localhost:8000/api/version
+```
+
+The response includes the embedded application version and framework version:
+
+```json
+{
+  "gomenu": "v1.2.0",
+  "laravel": "0.1.0"
+}
+```
+
+If the binary was built outside `build.sh` and without linker version flags, the application version is `dev`.
 
 ## Project structure
 
@@ -273,6 +313,7 @@ models/              Database models
 resources/           Frontend pages, components, styles, and views
 routes/              Web, API, and broadcast channel routes
 services/            Application services
+support/             Shared application metadata and support code
 storage/             SQLite database, framework files, logs, and uploaded files
 tests/               Feature and component tests
 ```

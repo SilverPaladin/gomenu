@@ -22,6 +22,8 @@ Environment:
   GOOS      Target operating system, for example windows or linux.
   GOARCH    Target architecture, for example amd64 or arm64.
   OUTPUT    Binary output path. Defaults to app.exe on Windows and app elsewhere.
+  VERSION   Application version embedded in the binary. Defaults to git describe output,
+            or dev outside a Git worktree.
 
 Examples:
   ./build.sh
@@ -98,6 +100,14 @@ host_arch="$(env -u GOOS -u GOARCH "$GO" env GOARCH)"
 target_os="${GOOS:-$host_os}"
 target_arch="${GOARCH:-$host_arch}"
 output="${OUTPUT:-app}"
+version="${VERSION:-}"
+
+if [[ -z "$version" ]]; then
+    if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        version="$(git describe --tags --always --dirty 2>/dev/null || true)"
+    fi
+    version="${version:-dev}"
+fi
 
 if [[ "$target_os" == "windows" && "$output" != *.exe ]]; then
     output="${output}.exe"
@@ -126,7 +136,7 @@ step "Building frontend assets"
 npm run build
 
 step "Formatting Go code"
-"$GOFMT" -w main.go actions bootstrap commands database events handlers jobs listeners models routes services tests
+"$GOFMT" -w main.go actions bootstrap commands database events handlers jobs listeners models routes services support tests
 
 step "Vetting Go code"
 env -u GOOS -u GOARCH "$GO" vet ./...
@@ -140,7 +150,7 @@ fi
 
 step "Building release binary for ${target_os}/${target_arch}"
 mkdir -p "$(dirname "$output")"
-GOOS="$target_os" GOARCH="$target_arch" "$GO" build -trimpath -ldflags "-s -w" -o "$output" .
+GOOS="$target_os" GOARCH="$target_arch" "$GO" build -trimpath -ldflags "-s -w -X app/support.Version=${version}" -o "$output" .
 
 if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$output" > "${output}.sha256"
@@ -148,6 +158,7 @@ fi
 
 printf '\nRelease build complete.\n'
 printf 'Target: %s/%s\n' "$target_os" "$target_arch"
+printf 'Version: %s\n' "$version"
 printf 'Binary: %s\n' "$output"
 if [[ -f "${output}.sha256" ]]; then
     printf 'Checksum: %s\n' "${output}.sha256"
