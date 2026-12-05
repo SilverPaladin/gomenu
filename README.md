@@ -73,7 +73,7 @@ No separate database server is required for the default SQLite setup.
    go run . db:seed
    ```
 
-   The included seeder creates `test@example.com` using the factory password.
+   The included seeder creates `test@example.com` with the password `password`. Use this only for local development.
 
 ## Development
 
@@ -95,13 +95,21 @@ Open the app at the URL shown by the backend, normally:
 http://localhost:8000
 ```
 
+If you install the Laravel CLI, you can use `laravel dev` instead of `npm run dev` to start the application, queue worker, and Vite together. Follow the [Laravel for Go installation guide](https://laravel.com/go/docs/installation#installing-the-laravel-cli) to install the CLI, then open a new terminal so the `laravel` command is available on your `PATH`.
+
 Useful development commands:
 
 ```bash
-go run . serve                 # Run only the backend server
-go run . queue:work            # Run only the queue worker
-go run . route:list            # List registered routes
-go run . list                  # List application commands
+laravel dev                    # Start backend, queue worker, and Vite through the Laravel CLI
+laravel serve                  # Run only the backend server through the Laravel CLI
+laravel queue:work             # Run only the queue worker through the Laravel CLI
+laravel route:list             # List registered routes through the Laravel CLI
+laravel list                   # List application commands through the Laravel CLI
+
+go run . serve                 # Run only the backend server without the Laravel CLI
+go run . queue:work            # Run only the queue worker without the Laravel CLI
+go run . route:list            # List registered routes without the Laravel CLI
+go run . list                  # List application commands without the Laravel CLI
 ```
 
 ## Using the app
@@ -115,6 +123,8 @@ The viewer is public and does not require login:
 - `/viewer` — same viewer interface
 
 The viewer can create and arrange screens, columns, collections, and items through the public `/viewer/...` endpoints.
+
+> **Security note:** the `/viewer/...` mutation routes are currently not behind authentication. Treat the viewer as a trusted local/kiosk interface and do not expose it directly to untrusted networks without adding access control or a trusted reverse proxy.
 
 ### Admin dashboard
 
