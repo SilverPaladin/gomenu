@@ -1,34 +1,276 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# GoMenu
 
-## About Laravel
+GoMenu is a menu-board and product-display application built with Laravel for Go, Inertia, React, TypeScript, and Tailwind CSS.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+It provides:
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+- A public viewer for displaying menu screens.
+- An authenticated dashboard for managing screens, screen columns, collections, and collection items.
+- Collection images, optional puff-count/volume metadata, font sizing, item active states, and item ordering.
+- A public, unauthenticated viewer editing API used by the viewer interface.
+- A legacy import command for migrating data from the original Laravel PHP SQLite application.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tech stack
 
-## Learning Laravel
+- **Backend:** Go 1.27, Laravel for Go
+- **Frontend:** Inertia v3, React 19, TypeScript, Tailwind CSS 4, Vite Plus
+- **Database:** SQLite by default
+- **Queues/cache/sessions:** Database-backed in local configuration; memory/sync fakes in tests
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+## Requirements
 
-## Code of Conduct
+- Go 1.27 or newer
+- Node.js `^22.18.0`, `^24.11.0`, or `>=26.0.0`
+- npm
+- A shell capable of running `build.sh` for release builds, such as Git Bash on Windows
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+No separate database server is required for the default SQLite setup.
 
-## Security Vulnerabilities
+## Initial setup
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. Install dependencies:
+
+   ```bash
+   npm ci
+   go mod download
+   ```
+
+2. Create the environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   On Windows Command Prompt, use:
+
+   ```cmd
+   copy .env.example .env
+   ```
+
+3. Configure `.env` for SQLite:
+
+   ```env
+   APP_NAME=GoMenu
+   APP_URL=http://localhost:8000
+   DATABASE_URL=sqlite:storage/database.sqlite
+   ```
+
+4. Generate an application key:
+
+   ```bash
+   go run . key:generate
+   ```
+
+5. Run migrations:
+
+   ```bash
+   go run . migrate --force
+   ```
+
+6. Optionally seed a test user:
+
+   ```bash
+   go run . db:seed
+   ```
+
+   The included seeder creates `test@example.com` using the factory password.
+
+## Development
+
+Start the backend, queue worker, and Vite dev server together:
+
+```bash
+npm run dev
+```
+
+This runs three processes:
+
+- `dev:server` — Go backend with automatic rebuilds through Air
+- `dev:queue` — queue worker with automatic rebuilds through Air
+- `dev:vite` — Vite frontend dev server
+
+Open the app at the URL shown by the backend, normally:
+
+```text
+http://localhost:8000
+```
+
+Useful development commands:
+
+```bash
+go run . serve                 # Run only the backend server
+go run . queue:work            # Run only the queue worker
+go run . route:list            # List registered routes
+go run . list                  # List application commands
+```
+
+## Using the app
+
+### Public viewer
+
+The viewer is public and does not require login:
+
+- `/` — viewer index
+- `/?screen=<id>` — display a specific screen
+- `/viewer` — same viewer interface
+
+The viewer can create and arrange screens, columns, collections, and items through the public `/viewer/...` endpoints.
+
+### Admin dashboard
+
+The authenticated dashboard is available at:
+
+```text
+/dashboard
+```
+
+Register or log in first. From the dashboard, administrators can manage:
+
+- **Screens** — named display layouts
+- **Columns** — sections within a screen, optionally assigned to a collection
+- **Collections** — groups of menu items with optional image, puff count, volume, and font size
+- **Items** — individual menu entries with active/inactive state and custom ordering
+
+Settings pages are available under `/settings` for profile, password, and appearance management.
+
+## Importing legacy data
+
+The app includes a command for importing users and menu data from the legacy Laravel PHP SQLite application:
+
+```bash
+go run . menu:import-legacy <legacy-database-path> <legacy-public-path>
+```
+
+Example:
+
+```bash
+go run . menu:import-legacy C:/laragon/www/Menu/database/database.sqlite C:/laragon/www/Menu/storage/app/public
+```
+
+Options:
+
+```bash
+--skip-images   # Import database rows without copying collection images
+--images-only   # Copy collection images without importing database rows
+```
+
+The target users, screens, collections, columns, and items tables must be empty before importing database rows.
+
+## Verification
+
+Run the Go test suite:
+
+```bash
+go test ./...
+```
+
+Run a focused feature test:
+
+```bash
+go test ./tests/feature -run Menu
+```
+
+Run Go vet:
+
+```bash
+go vet ./...
+```
+
+Format Go code:
+
+```bash
+gofmt -w .
+```
+
+Run frontend type checking:
+
+```bash
+npm run types:check
+```
+
+Run frontend lint/format checks:
+
+```bash
+npm run check
+```
+
+Automatically fix frontend lint/format issues where possible:
+
+```bash
+npm run check:fix
+```
+
+## Building frontend assets
+
+Build production frontend assets:
+
+```bash
+npm run build
+```
+
+Build client and SSR assets:
+
+```bash
+npm run build:ssr
+```
+
+If SSR is enabled, run the SSR server with:
+
+```bash
+npm run ssr
+```
+
+SSR is controlled by `INERTIA_SSR` in `.env` and is disabled by default.
+
+## Release builds
+
+Use the included build script to install locked dependencies, verify the frontend and backend, run tests, build assets, and compile a release binary:
+
+```bash
+./build.sh
+```
+
+Useful variations:
+
+```bash
+./build.sh --skip-tests
+./build.sh --update-deps
+GOOS=linux GOARCH=amd64 OUTPUT=dist/gomenu ./build.sh
+```
+
+By default, the binary is written to `app` or `app.exe`, depending on the target operating system, with a SHA-256 checksum file alongside it.
+
+For deployment, copy the binary with `public/`, `storage/`, and a production `.env`, then run migrations on the server:
+
+```bash
+./app migrate --force
+```
+
+Use the appropriate binary name for the target platform.
+
+## Project structure
+
+```text
+actions/             Domain actions for screens, collections, columns, and items
+bootstrap/           Application bootstrapping and framework options
+commands/            Console commands and scheduler definitions
+database/            Migrations, factories, schema dumps, and seeders
+events/              Application events
+handlers/            HTTP handlers organized by resource
+jobs/                Queued jobs
+listeners/           Event listeners
+models/              Database models
+resources/           Frontend pages, components, styles, and views
+routes/              Web, API, and broadcast channel routes
+services/            Application services
+storage/             SQLite database, framework files, logs, and uploaded files
+tests/               Feature and component tests
+```
+
+## Framework documentation
+
+This project uses Laravel for Go. Framework documentation is available at [laravel.com/go/docs](https://laravel.com/go/docs).
 
 ## License
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+GoMenu is open-sourced software licensed under the [MIT license](LICENSE.md).
