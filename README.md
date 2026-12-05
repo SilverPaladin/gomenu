@@ -253,13 +253,84 @@ VERSION=v1.2.0 ./build.sh
 
 By default, the binary is written to `app` or `app.exe`, depending on the target operating system, with a SHA-256 checksum file alongside it. The build embeds the output of `git describe --tags --always --dirty` as the application version. Set `VERSION` explicitly when your release process uses a different version identifier.
 
-For deployment, copy the binary with `public/`, `storage/`, and a production `.env`, then run migrations on the server:
+The script also creates a deployment zip in `dist/`:
 
-```bash
-./app migrate --force
+```text
+dist/gomenu-<version>-<os>-<arch>.zip
+dist/gomenu-<version>-<os>-<arch>.zip.sha256
 ```
 
-Use the appropriate binary name for the target platform.
+The zip contains a top-level `gomenu-<version>-<os>-<arch>` directory with:
+
+- The compiled binary and its checksum
+- `public/` with the built frontend assets
+- The empty `storage/` directory structure required by a new deployment
+- `.env.example`
+- `DEPLOYING.txt` with server setup commands
+
+The bundle intentionally excludes the local `.env`, SQLite database, uploaded files, sessions, and logs, so it cannot accidentally overwrite production data or expose local secrets.
+
+For a new deployment, extract the zip on the server, enter the extracted directory, copy `.env.example` to `.env`, configure production values, then run:
+
+```bash
+./app key:generate
+./app migrate --force
+./app serve
+```
+
+On Windows, use `app.exe` instead of `./app`. When upgrading an existing deployment, do not overwrite the server's production `.env` or `storage/` directory with the empty bundle structure; replace the binary and `public/` assets, then run `./app migrate --force` (or `app.exe migrate --force`).
+
+## Running as a Windows service
+
+Use a process manager so GoMenu starts with the server and restarts after a crash. [NSSM](https://nssm.cc/) is a convenient option and can be copied to an offline server.
+
+### Installing NSSM
+
+On a server with internet access, install NSSM with winget:
+
+```powershell
+winget install --id NSSM.NSSM --exact
+```
+
+Alternatively, with Chocolatey:
+
+```powershell
+choco install nssm
+```
+
+For an offline server:
+
+1. On a machine with internet access, download the featured NSSM build from [nssm.cc/download](https://nssm.cc/download). For Windows 10, Windows 11, Windows Server 2016, and newer, use the featured `2.24-101` or newer build rather than the older 2.24 stable build.
+2. Extract the zip.
+3. Copy the appropriate executable, normally `win64\nssm.exe`, to the server, for example as `C:\nssm\nssm.exe`.
+4. Either add `C:\nssm` to the machine `PATH`, or replace `nssm` in the commands below with `C:\nssm\nssm.exe`.
+
+### Installing the GoMenu service
+
+These examples assume the extracted bundle contents have been copied to `C:\apps\menu`, so `app.exe`, `public/`, `storage/`, and the production `.env` are all in that directory. Run PowerShell as Administrator:
+
+```powershell
+nssm install GoMenu C:\apps\menu\app.exe serve
+nssm set GoMenu AppDirectory C:\apps\menu
+nssm set GoMenu AppExit Default Restart
+nssm set GoMenu AppStdout C:\apps\menu\storage\logs\service-out.log
+nssm set GoMenu AppStderr C:\apps\menu\storage\logs\service-error.log
+nssm set GoMenu Start SERVICE_AUTO_START
+nssm start GoMenu
+```
+
+Useful service commands:
+
+```powershell
+nssm status GoMenu
+nssm restart GoMenu
+nssm stop GoMenu
+nssm remove GoMenu confirm
+```
+
+NSSM itself is the Windows service host, so do not move or delete `nssm.exe` after installing the service. If it must move, update the service installation or reinstall the service first.
+
+When upgrading, stop the service before replacing files because Windows locks the running executable: run `nssm stop GoMenu`, replace `app.exe` and `public/`, run `app.exe migrate --force` from `C:\gomenu`, then run `nssm start GoMenu`.
 
 ## Checking the deployed version
 
